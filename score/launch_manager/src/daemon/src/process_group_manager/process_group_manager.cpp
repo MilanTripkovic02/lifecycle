@@ -255,7 +255,7 @@ bool ProcessGroupManager::run()
         }
         if (result)
         {
-            LM_LOG_INFO() << "ProcessGroupManager::run() - received SIGTERM, exiting";
+            LM_LOG_INFO() << "ProcessGroupManager::run() - shutdown requested, exiting";
         }
     }
 
@@ -621,6 +621,11 @@ Result<void> ProcessGroupManager::setRequestedRunTarget(IdentifierHash run_targe
 void ProcessGroupManager::registerActiveRunTargetCallback(ActivationCallbackT callback) noexcept
 {
     graph_->registerActiveRunTargetCallback(callback);
+}
+
+void ProcessGroupManager::requestShutdown() noexcept
+{
+    cancel();
 }
 
 }  // namespace score::mw::lifecycle::internal
