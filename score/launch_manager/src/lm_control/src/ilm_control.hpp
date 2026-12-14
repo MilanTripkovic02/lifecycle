@@ -214,9 +214,32 @@ class ILmControl
     ///
     /// @returns void when the Launch Manager accepted the request.
     ///
+    /// @error kShuttingDown       A fast shutdown was already requested, see lm_fast_shutdown().
     /// @error kCommunicationError Connection with Launch Manager could not be established and request cannot be
     /// sent.
     virtual score::Result<void> lm_shutdown() = 0;
+
+    /// @brief Request a fast shutdown of the Launch Manager.
+    ///
+    /// Sends a synchronous request to the Launch Manager and returns as soon as the
+    /// request is accepted. The Launch Manager then exits normally, with exit code 0,
+    /// without stopping any process it started: it drops queued activations, cancels
+    /// the ongoing activation or recovery and skips the Off Run Target. No process
+    /// receives SIGTERM or SIGKILL, also not one whose activation is cancelled.
+    ///
+    /// The caller and all other processes keep running after the Launch Manager has
+    /// exited, and nobody supervises them any more. Whoever requests the fast shutdown
+    /// is responsible for them, typically by restarting the system right afterwards.
+    /// Unlike lm_shutdown(), the request is accepted only once: after it, and after a
+    /// regular shutdown, the Launch Manager processes no further requests, so later
+    /// calls to lm_fast_shutdown(), lm_shutdown() and activate_run_target() fail.
+    ///
+    /// @returns void when the Launch Manager accepted the request.
+    ///
+    /// @error kShuttingDown       A shutdown, regular or fast, was already requested.
+    /// @error kCommunicationError Connection with Launch Manager could not be established and request cannot be
+    /// sent.
+    virtual score::Result<void> lm_fast_shutdown() = 0;
 
   protected:
     ILmControl() = default;

@@ -117,7 +117,7 @@ cc_library(
         "//score/launch_manager/src/daemon/src/common:log",
         "@score_baselibs//score/language/futurecpp",
         "@score_baselibs//score/os:sys_wait",
-        "@score_baselibs//score/os/utils:thread",
+        "@score_baselibs//score/os/utils:signal",
     ],
 )
 
@@ -163,6 +163,8 @@ lm_cc_test(
         "//score/launch_manager/src/daemon/src/process_group_manager/details:mock_component_controller",
         "@googletest//:gtest_main",
         "@score_baselibs//score/os/mocklib:sys_wait_mock",
+        "@score_baselibs//score/os/utils:signal",
+        "@score_baselibs//score/os/utils/mocklib:signal_mock",
     ],
 )
 

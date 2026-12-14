@@ -156,6 +156,14 @@ IComponent::RequestResult Component::activate(cpp::stop_token stop_token)
             return result;
         }
 
+        // The fast shutdown leaves every process running. No further attempt is made, so no second instance can be
+        // started.
+        if (stop_token.stop_requested() && keep_running_when_cancelled_.load())
+        {
+            LM_LOG_DEBUG() << ComponentId{config_->name} << "activation was cancelled, leaving the resource running";
+            return result;
+        }
+
         // A failed attempt must not leave anything running. If the resource may still be running, another
         // attempt could start a second instance of it.
         if (!stopAfterFailedActivation())
@@ -564,6 +572,11 @@ Handle* Component::currentHandle()
         return &terminating->handle_;
     }
     return nullptr;
+}
+
+void Component::keepRunningWhenCancelled() noexcept
+{
+    keep_running_when_cancelled_.store(true);
 }
 
 void Component::forceStop()

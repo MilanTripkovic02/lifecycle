@@ -277,6 +277,10 @@ class Graph final
     /// @brief For forced shutdown, kill all leftover processes
     void forceKillProcesses();
 
+    /// @brief For the fast shutdown, makes cancelled activations leave their processes running.
+    /// @details Call it before cancel(), so that no process is stopped by the cancellation.
+    void keepProcessesRunningWhenCancelled();
+
     /// @brief Returns the configured transition timeout for the Off state
     /// @details This is the timeout configured for the RunTarget named "Off" in the configuration, or a default value
     /// if not configured.

@@ -26,6 +26,7 @@
 #include "score/mw/launch_manager/process_group_manager/icomponent.hpp"
 #include "score/result/result.h"
 #include <score/stop_token.hpp>
+#include <atomic>
 #include <chrono>
 #include <condition_variable>
 #include <cstdint>
@@ -120,6 +121,11 @@ class Component final : public IComponent
     /// @note This method is invoked from the main thread and must not block.
     void forceStop();
 
+    /// @brief Makes a cancelled activation leave the started resource running, instead of stopping it.
+    /// @details Used by the fast shutdown, which ends the Launch Manager without stopping any process.
+    /// @note This method is invoked from the main thread and must not block.
+    void keepRunningWhenCancelled() noexcept;
+
     /// @brief Return the name of the component.
     /// @return The name of the component.
     [[nodiscard]] IdentifierHash getIdentifier() const override;
@@ -199,6 +205,9 @@ class Component final : public IComponent
 
     /// @brief Protects the state from concurrent modifications.
     mutable std::mutex state_mutex_;
+
+    /// @brief Set by keepRunningWhenCancelled(), read by activate() on the worker thread.
+    std::atomic_bool keep_running_when_cancelled_{false};
 
     /// @brief Notified when a termination ends TerminatingState, which is what waitUntilTerminated() waits for.
     std::condition_variable termination_handled_;

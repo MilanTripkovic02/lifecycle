@@ -1721,6 +1721,42 @@ TEST(ComponentTest, CancelledActivationIsNotRetried)
     EXPECT_EQ(component.activate(cpp::stop_token{}), IComponent::RequestResult::kSuccess);
 }
 
+TEST(ComponentTest, CancelledActivationLeavesResourceRunningForFastShutdown)
+{
+    RecordProperty(
+        "Description",
+        "Given a component configured with activation retries, which must keep its resource running when cancelled "
+        "for the fast shutdown. "
+        "When its activation is cancelled while the first attempt waits for the ready condition. "
+        "Then the process is not stopped, no further attempt is made and the activation fails.");
+
+    NiceMock<MockSupervisionFactory> factory;
+
+    auto start_action = std::make_unique<MockStartAction>();
+    EXPECT_CALL(*start_action, start(_, _)).WillOnce(kStartsProcess);
+
+    auto ready_condition = std::make_unique<NiceMock<MockReadyCondition>>();
+    auto* const ready_condition_ptr = ready_condition.get();
+
+    Component component(
+        std::move(start_action),
+        std::make_unique<StrictMock<MockStopAction>>(),
+        std::make_unique<StrictMock<MockForceStopAction>>(),
+        std::move(ready_condition),
+        factory,
+        configWithAttempts(4U));
+    component.keepRunningWhenCancelled();
+
+    cpp::stop_source stop_source;
+    EXPECT_CALL(*ready_condition_ptr, wait(_, _, _))
+        .WillOnce(Invoke([&stop_source](cpp::stop_token, const Handle&, std::chrono::milliseconds) {
+            static_cast<void>(stop_source.request_stop());
+            return Result<void>{MakeUnexpected(ExecErrc::kGeneralError)};
+        }));
+
+    EXPECT_EQ(component.activate(stop_source.get_token()), IComponent::RequestResult::kFailure);
+}
+
 TEST(ComponentTest, RetryIsDelayedByConfiguredDelay)
 {
     RecordProperty(
