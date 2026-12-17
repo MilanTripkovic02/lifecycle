@@ -74,7 +74,6 @@ score_defaults = json.loads("""
         }
     },
     "launch_manager": {
-        "initial_run_target": "Startup",
         "alive_evaluation_cycle_ms": 500
     }
 }
@@ -216,33 +215,25 @@ def preprocess_defaults(global_defaults, config):
             merged_defaults["run_target"], run_target_config
         )
 
-    # The settings of the Launch Manager itself are configured only once, so they
-    # are not part of "defaults" in the input config. Only the hardcoded defaults apply.
-    # Settings without a default (e.g. initial_run_target with minimal defaults) are
-    # only emitted when the input config sets them.
+    # The settings of the Launch Manager itself are configured only once, so the "defaults"
+    # of the input config do not apply to them.
     launch_manager_config = config.get("launch_manager", {})
-    launch_manager = dict_merge(
-        merged_defaults.get("launch_manager", {}),
-        {
-            key: value
-            for key, value in launch_manager_config.items()
-            if key != "fallback_run_target"
-        },
+    new_config["launch_manager"] = dict_merge(
+        global_defaults.get("launch_manager", {}), launch_manager_config
     )
 
+    # Exception: the fallback Run Target inherits from the Run Target defaults.
     if "fallback_run_target" in launch_manager_config:
         fallback_defaults = {
             "description": "",
             "depends_on": [],
-            "transition_timeout_ms": merged_defaults["run_target"].get(
-                "transition_timeout_ms", 3000
-            ),
+            "transition_timeout_ms": merged_defaults["run_target"][
+                "transition_timeout_ms"
+            ],
         }
-        launch_manager["fallback_run_target"] = dict_merge(
+        new_config["launch_manager"]["fallback_run_target"] = dict_merge(
             fallback_defaults, launch_manager_config["fallback_run_target"]
         )
-
-    new_config["launch_manager"] = launch_manager
 
     # print(json.dumps(new_config, indent=4))
 
